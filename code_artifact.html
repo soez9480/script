@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="대본 연습">
+<title>대본 연습 - 혼자서도 완벽한 리딩</title>
+
+<!-- Google Fonts: Noto Serif KR & Noto Sans KR -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+
+<!-- 문서 파싱 라이브러리 (.docx, .pdf 지원) -->
+<script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --surface: #fffdf9;
+    --surface-sub: #efeae1;
+    --ink: #1e1c1a;
+    --muted: #6e6860;
+    --line: #dfd8cd;
+    --accent: #a62639;
+    --accent-hover: #8a1d2d;
+    --accent-ink: #ffffff;
+    --cur-bg: #fcedef;
+    --shadow: 0 4px 20px rgba(30, 28, 26, 0.06);
+    --radius: 14px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161418;
+      --surface: #211e24;
+      --surface-sub: #2b2730;
+      --ink: #f3eff2;
+      --muted: #a39ba6;
+      --line: #38323e;
+      --accent: #e55d72;
+      --accent-hover: #f07185;
+      --accent-ink: #161418;
+      --cur-bg: #362129;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-padding-top: env(safe-area-inset-top, 16px);
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Serif KR", Georgia, serif;
+    line-height: 1.75;
+    -webkit-text-size-adjust: 100%;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  button, select, textarea, input {
+    font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    color: inherit;
+  }
+
+  /* 인앱 브라우저(카카오톡 등) 사파리 안내 배너 */
+  .inapp-banner {
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding: 12px 16px;
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .inapp-banner button {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: inherit;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .wrap {
+    max-width: 660px;
+    margin: 0 auto;
+    padding: 24px 18px 160px;
+  }
+
+  header {
+    margin-bottom: 22px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: var(--cur-bg);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: -0.03em;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0;
+    font-family: "Noto Sans KR", sans-serif;
+  }
+
+  /* 커스텀 알림 토스트 (alert 대체) */
+  .toast {
+    position: fixed;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%) translateY(-120%);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    z-index: 1000;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 설정 화면 (대본 입력) */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 290px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    resize: vertical;
+    font-family: "Noto Serif KR", Georgia, serif;
+    font-size: 16px;
+    line-height: 1.7;
+    transition: border-color 0.2s;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 12px 16px;
+    border-radius: 11px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.1s, background-color 0.15s;
+    min-height: 44px;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn.main {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 700;
+    flex: 1 1 140px;
+  }
+  .btn.main:hover {
+    background: var(--accent-hover);
+  }
+
+  .file-name {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 10px 0 0;
+  }
+
+  .hint {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: "Noto Sans KR", sans-serif;
+    margin: 14px 0 0;
+    line-height: 1.6;
+    background: var(--surface-sub);
+    padding: 12px 14px;
+    border-radius: 10px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* 연습 화면 */
+  .me-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    background: var(--surface);
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .me-box label {
+    white-space: nowrap;
+  }
+  .me-box select {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    font-size: 15px;
+    font-weight: 600;
+    min-height: 44px;
+  }
+
+  .roles-toggle {
+    width: 100%;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    background: var(--surface);
+    font-weight: 600;
+  }
+
+  .roles {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .role {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 14px;
+  }
+  .role:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .role b {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .pill-btn {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    min-height: 34px;
+  }
+  .pill-btn.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .vrow {
+    flex-basis: 100%;
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .vrow select {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--bg);
+    font-size: 13px;
+    min-height: 38px;
+  }
+  .vrow button {
+    border: 1px solid var(--line);
+    background: var(--surface-sub);
+    border-radius: 9px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    min-height: 38px;
+  }
+
+  /* 대사 리스트 */
+  #list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .line {
+    padding: 12px 14px;
+    border-left: 4px solid transparent;
+    border-radius: 0 12px 12px 0;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .line.cur {
+    background: var(--cur-bg);
+    border-left-color: var(--accent);
+  }
+  .who {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .txt {
+    font-size: 18px;
+    word-break: keep-all;
+    transition: filter 0.2s;
+  }
+  .txt.hid {
+    filter: blur(7px);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .dir {
+    margin: 10px 14px;
+    color: var(--muted);
+    font-style: italic;
+    font-size: 15px;
+  }
+
+  /* 하단 고정 컨트롤 바 */
+  .bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+    z-index: 50;
+  }
+  .bar-in {
+    max-width: 660px;
+    margin: 0 auto;
+  }
+  .status {
+    text-align: center;
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    min-height: 20px;
+    margin-bottom: 8px;
+  }
+  .status.turn {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .ctrl {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+  }
+  .ctrl .btn {
+    min-width: 46px;
+    padding: 10px 12px;
+    min-height: 46px;
+  }
+  .ctrl .play {
+    flex: 1;
+    max-width: 150px;
+    font-size: 15px;
+  }
+  .speed {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--bg);
+    min-height: 46px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 카카오톡 등 인앱 브라우저 감지 시 사파리 전환 안내 -->
+<div id="inappBanner" class="inapp-banner hidden">
+  <span>음성 기능이 원활하지 않다면 우측 하단 <b>⋮</b> 메뉴에서 <b>Safari(사파리)로 열기</b>를 눌러주세요.</span>
+  <button id="closeBanner" type="button">닫기</button>
+</div>
+
+<!-- 커스텀 알림 토스트 -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div class="wrap">
+  <header>
+    <span class="badge">로그인 불필요 · 무료 리딩 파트너</span>
+    <h1>대본 연습</h1>
+    <p class="sub">내 배역을 정하면 내 대사는 가려지고, 상대 대사는 음성으로 읽어줘요.</p>
+  </header>
+
+  <!-- 1단계: 대본 입력 화면 -->
+  <section id="setup">
+    <div class="card">
+      <textarea id="src" placeholder="여기에 대본을 붙여넣으세요.&#10;&#10;예시:&#10;민수: 왔어? 늦는 줄 알고 먼저 시켰어.&#10;지아: 미안, 버스가 너무 안 와서. (숨을 고르며) 오늘 할 얘기가 뭐야?"></textarea>
+      
+      <div class="row">
+        <button class="btn main" id="load" type="button">연습 시작하기</button>
+        <button class="btn" id="pick" type="button">📂 파일 불러오기</button>
+        <input type="file" id="file" accept=".txt,.md,.csv,.docx,.pdf,text/plain,application/pdf" hidden>
+      </div>
+      
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="sample" type="button" style="flex:1">예시 대본 넣기</button>
+        <button class="btn" id="clear" type="button">지우기</button>
+      </div>
+
+      <p class="file-name" id="fileName"></p>
+      
+      <div class="hint">
+        • <b>이름: 대사</b> 형태로 적으면 배역이 자동으로 나뉘어요.<br>
+        • 콜론(:)이 없는 줄이나 <b>(괄호 안 지문)</b>은 음성으로 읽지 않아요.<br>
+        • <b>.txt, .docx, .pdf</b> 파일을 지원하며, 작성한 대본은 이 기기에 자동 저장됩니다.
+      </div>
+    </div>
+  </section>
+
+  <!-- 2단계: 실전 연습 화면 -->
+  <section id="practice" class="hidden">
+    <div class="me-box">
+      <label for="meSel">🎭 내 배역</label>
+      <select id="meSel"></select>
+    </div>
+
+    <button class="btn roles-toggle" id="toggleRoles" type="button" aria-expanded="true">
+      <span>배역별 목소리 · 가리기 설정</span>
+      <span id="rolesArrow">▲</span>
+    </button>
+
+    <div class="roles" id="roles"></div>
+
+    <div id="list"></div>
+
+    <div class="row" style="margin-top:24px">
+      <button class="btn" id="back" type="button" style="width:100%">← 대본 수정하기</button>
+    </div>
+  </section>
+</div>
+
+<!-- 하단 고정 재생 컨트롤 바 -->
+<div class="bar hidden" id="bar">
+  <div class="bar-in">
+    <div class="status" id="status">재생 버튼을 눌러 연습을 시작하세요</div>
+    <div class="ctrl">
+      <button class="btn" id="prev" type="button" aria-label="이전 대사">⏮</button>
+      <button class="btn main play" id="play" type="button">▶ 재생</button>
+      <button class="btn" id="next" type="button" aria-label="다음 대사">⏭</button>
+      <button class="btn" id="peek" type="button" aria-label="가려진 대사 잠깐 보기">👁</button>
+      <select class="speed" id="rate" aria-label="읽는 속도">
+        <option value="0.8">0.8x</option>
+        <option value="1" selected>1.0x</option>
+        <option value="1.25">1.25x</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+
+const SAMPLE = `(저녁, 작은 카페. 민수가 먼저 와서 기다리고 있다.)
+민수: 왔어? 늦는 줄 알고 먼저 시켰어.
+지아: 미안, 버스가 너무 안 와서. (숨을 고르며) 근데 오늘 할 얘기가 뭐야?
+민수: 사실 나 다음 달에 부산으로 내려가기로 했어.
+지아: 뭐? 그걸 이제 말해?
+(잠시 침묵.)
+사장: 주문하신 커피 나왔습니다. 따뜻할 때 드세요.
+지아: 감사합니다. (민수를 보며) 이유라도 말해줘.
+민수: 새 일자리를 구했어. 더 미루면 기회가 사라질 것 같았거든.
+지아: 그럼 축하해야 하는 건데, 왜 이렇게 서운하지.`;
+
+let lines = [], chars = {}, names = [], idx = 0, playing = false, waiting = false;
+let token = 0, nextResolve = null, revealed = new Set(), me = '';
+let cachedVoices = [], safariUnlocked = false, toastTimer = null;
+
+// 안전 스토리지 유틸
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clean = t => t.replace(/\([^)]*\)|（[^）]*）/g, '').trim();
+
+// 커스텀 토스트 메시지 (alert 대체)
+function notify(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// iOS Safari 음성 엔진 깨우기 및 목소리 목록 확보
+function loadVoices() {
+  if (!window.speechSynthesis) return [];
+  const all = speechSynthesis.getVoices();
+  if (all.length) cachedVoices = all;
+  return cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+}
+
+function unlockSafariSpeech() {
+  if (safariUnlocked || !window.speechSynthesis) return;
+  try {
+    const u = new SpeechSynthesisUtterance('');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+    safariUnlocked = true;
+    loadVoices();
+  } catch (e) {}
+}
+
+if (window.speechSynthesis) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+// 화면 전환
+function show(view) {
+  $('#setup').classList.toggle('hidden', view !== 'setup');
+  $('#practice').classList.toggle('hidden', view !== 'practice');
+  $('#bar').classList.toggle('hidden', view !== 'practice');
+}
+
+// 대본 파싱
+function parse() {
+  unlockSafariSpeech();
+  const t = $('#src').value;
+  const L = [], C = {};
+  
+  t.split(/\n/).forEach(r => {
+    r = r.trim();
+    if (!r) return;
+    const m = r.match(/^([^:：()（）]{1,22}?)\s*[:：]\s*(.+)$/);
+    if (m) {
+      const n = m[1].trim();
+      L.push({ n, t: m[2].trim() });
+      if (!C[n]) C[n] = { hide: false, read: true, voice: guess(n) };
+    } else {
+      L.push({ n: null, t: r });
+    }
+  });
+
+  if (!Object.keys(C).length) {
+    $('#src').focus();
+    notify('‘이름: 대사’ 형식의 줄이 없어요. 예시 대본을 참고해 주세요.');
+    return;
+  }
+
+  stop();
+  lines = L;
+  chars = C;
+  names = Object.keys(C);
+  idx = 0;
+  revealed.clear();
+  me = '';
+  
+  store('script-practice-src', t);
+  $('#meSel').innerHTML = '<option value="">배역을 선택하세요 (선택 시 내 대사 가림)</option>' + 
+    names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
+  
+  show('practice');
+  render();
+  status('내 배역을 고른 뒤 재생 버튼을 눌러보세요');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function applyMe() {
+  names.forEach(n => {
+    chars[n].hide = (n === me);
+    chars[n].read = (n !== me);
+  });
+  revealed.clear();
+}
+
+function render() {
+  $('#roles').innerHTML = names.map((n, i) => `
+    <div class="role">
+      <b>${esc(n)}</b>
+      <button type="button" data-a="hide" data-k="${i}" class="pill-btn ${chars[n].hide ? 'on' : ''}" aria-pressed="${chars[n].hide}">가리기</button>
+      <button type="button" data-a="read" data-k="${i}" class="pill-btn ${chars[n].read ? 'on' : ''}" aria-pressed="${chars[n].read}">음성</button>
+      <div class="vrow">
+        <select data-k="${i}" aria-label="${esc(n)} 목소리">
+          ${Object.keys(PRESETS).map(k => `<option value="${k}" ${chars[n].voice === k ? 'selected' : ''}>${PRESETS[k].label}</option>`).join('')}
+        </select>
+        <button type="button" data-a="test" data-k="${i}">미리듣기</button>
+      </div>
+    </div>
+  `).join('');
+
+  $('#list').innerHTML = lines.map((l, i) => l.n === null
+    ? `<p class="dir">${esc(l.t)}</p>`
+    : `<div class="line ${i === idx ? 'cur' : ''}" data-i="${i}">
+         <div class="who">${esc(l.n)}</div>
+         <div class="txt ${chars[l.n].hide && !revealed.has(i) ? 'hid' : ''}">${esc(l.t)}</div>
+       </div>`
+  ).join('');
+
+  const c = document.querySelector('.line.cur');
+  if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function status(msg, turn) {
+  const s = $('#status');
+  s.textContent = msg;
+  s.classList.toggle('turn', !!turn);
+}
+
+function ctrl() {
+  $('#play').textContent = playing ? '⏸ 멈춤' : '▶ 재생';
+}
+
+// 목소리 프리셋 및 자동 추론
+const PRESETS = {
+  auto: { label: '자동 (배역별 톤 구분)' },
+  woman: { label: '여성 톤', g: 'f', pitch: 1.2, rate: 1 },
+  man: { label: '남성 톤', g: 'm', pitch: 0.78, rate: 0.97 },
+  grandma: { label: '할머니 톤', g: 'f', pitch: 0.95, rate: 0.75 },
+  grandpa: { label: '할아버지 톤', g: 'm', pitch: 0.55, rate: 0.72 },
+  child: { label: '아이 톤', g: 'f', pitch: 1.65, rate: 1.08 },
+  deep: { label: '굵고 낮은 톤', g: 'm', pitch: 0.45, rate: 0.88 }
+};
+
+function vGender(v) {
+  const s = (v.name + ' ' + v.voiceURI).toLowerCase();
+  if (/female|여성|yuna|heami|sunhi|seoyeon|sora|google 한국어|google korean/.test(s)) return 'f';
+  if (/male|남성|injoon|hyunsu|minjun|gookmin|jihun/.test(s)) return 'm';
+  return '?';
+}
+
+function guess(n) {
+  if (/할머니|할매|할미/.test(n)) return 'grandma';
+  if (/할아버지|할배/.test(n)) return 'grandpa';
+  if (/아이|꼬마|아기|동생/.test(n)) return 'child';
+  if (/악당|대왕|장군|사장/.test(n)) return 'deep';
+  if (/아빠|아버지|아저씨|오빠|삼촌|남자|^형$|민수/.test(n)) return 'man';
+  if (/엄마|어머니|아줌마|언니|누나|이모|여자|공주|지아/.test(n)) return 'woman';
+  return 'auto';
+}
+
+function voiceFor(n) {
+  const k = Math.max(0, names.indexOf(n));
+  const vs = loadVoices();
+  const key = (chars[n] && chars[n].voice) || 'auto';
+  const P = PRESETS[key];
+
+  if (!P || key === 'auto') {
+    return {
+      voice: vs.length ? vs[k % vs.length] : null,
+      pitch: [1.05, 0.82, 1.22, 0.9, 1.15, 0.75][k % 6],
+      rate: 1
+    };
+  }
+  const pool = vs.filter(v => vGender(v) === P.g);
+  const matched = pool.length > 0;
+  return {
+    voice: matched ? pool[0] : (vs[0] || null),
+    pitch: Math.max(0.2, matched ? 1 + (P.pitch - 1) * 0.65 : P.pitch),
+    rate: P.rate
+  };
+}
+
+// iOS Safari 멈춤 방지 안전 타이머가 포함된 음성 출력
+function speak(text, n, rate) {
+  return new Promise(res => {
+    if (!window.speechSynthesis || !text) return res();
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      const p = voiceFor(n);
+      if (p.voice) u.voice = p.voice;
+      u.pitch = p.pitch;
+      u.rate = rate * p.rate;
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(fallbackTimer);
+        res();
+      };
+
+      // iOS Safari에서 간혹 onend 이벤트가 누락되는 현상 대비 안전 타이머
+      const estimatedMs = Math.max(2500, (text.length * 220) / (rate * p.rate) + 1500);
+      const fallbackTimer = setTimeout(finish, estimatedMs);
+
+      u.onend = finish;
+      u.onerror = finish;
+      speechSynthesis.speak(u);
+    } catch (e) {
+      res();
+    }
+  });
+}
+
+function stop() {
+  token++;
+  playing = false;
+  waiting = false;
+  if (window.speechSynthesis) {
+    try { speechSynthesis.cancel(); } catch (e) {}
+  }
+  if (nextResolve) {
+    const r = nextResolve;
+    nextResolve = null;
+    r();
+  }
+  ctrl();
+}
+
+async function run() {
+  unlockSafariSpeech();
+  const my = ++token;
+  playing = true;
+  ctrl();
+
+  while (idx < lines.length && my === token) {
+    const l = lines[idx];
+    if (l.n !== null) {
+      render();
+      if (chars[l.n].read) {
+        status(`🔊 ${l.n} 대사 읽는 중...`);
+        const spokenText = clean(l.t);
+        if (spokenText) {
+          await speak(spokenText, l.n, parseFloat($('#rate').value));
+        } else {
+          await new Promise(r => setTimeout(r, 600));
+        }
+      } else {
+        waiting = true;
+        status('🎤 내 차례예요! 대사를 읽은 뒤 ⏭ 버튼을 누르세요', true);
+        await new Promise(r => { nextResolve = r; });
+        waiting = false;
+        nextResolve = null;
+      }
+    }
+    if (my !== token) return;
+    idx++;
+  }
+
+  if (my === token) {
+    playing = false;
+    ctrl();
+    idx = Math.max(0, lines.length - 1);
+    status('🎉 끝까지 연습을 완료했어요!');
+    render();
+  }
+}
+
+function step(dir) {
+  const was = playing;
+  stop();
+  let i = idx + dir;
+  while (i >= 0 && i < lines.length && lines[i].n === null) i += dir;
+  if (i < 0) i = 0;
+  if (i >= lines.length) {
+    status('마지막 대사예요');
+    return;
+  }
+  idx = i;
+  render();
+  if (was) run();
+  else status('');
+}
+
+// 이벤트 바인딩
+$('#load').onclick = parse;
+$('#sample').onclick = () => {
+  $('#src').value = SAMPLE;
+  $('#fileName').textContent = '예시 대본을 불러왔어요. 아래 ‘연습 시작하기’를 눌러보세요.';
+};
+$('#clear').onclick = () => {
+  $('#src').value = '';
+  $('#fileName').textContent = '';
+  store('script-practice-src', '');
+};
+$('#back').onclick = () => {
+  stop();
+  show('setup');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+$('#meSel').onchange = e => {
+  me = e.target.value === '' ? '' : names[+e.target.value];
+  applyMe();
+  render();
+  if (me) notify(`‘${me}’ 배역으로 설정되었어요. 내 대사가 가려집니다.`);
+};
+
+$('#toggleRoles').onclick = () => {
+  const box = $('#roles');
+  const isHidden = box.classList.toggle('hidden');
+  $('#rolesArrow').textContent = isHidden ? '▼' : '▲';
+  $('#toggleRoles').setAttribute('aria-expanded', !isHidden);
+};
+
+$('#roles').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  unlockSafariSpeech();
+  const n = names[+b.dataset.k];
+  if (b.dataset.a === 'test') {
+    stop();
+    status(`🔊 ${n} 목소리 미리듣기`);
+    speak(`안녕하세요. 저는 ${n} 역할입니다.`, n, parseFloat($('#rate').value));
+    return;
+  }
+  chars[n][b.dataset.a] = !chars[n][b.dataset.a];
+  if (b.dataset.a === 'hide') revealed.clear();
+  render();
+};
+
+$('#roles').onchange = e => {
+  const s = e.target.closest('select');
+  if (!s) return;
+  chars[names[+s.dataset.k]].voice = s.value;
+};
+
+$('#list').onclick = e => {
+  const el = e.target.closest('.line');
+  if (!el) return;
+  const i = +el.dataset.i;
+  const was = playing;
+  if (chars[lines[i].n].hide) {
+    revealed.has(i) ? revealed.delete(i) : revealed.add(i);
+  }
+  if (i !== idx) {
+    stop();
+    idx = i;
+    if (was) {
+      render();
+      run();
+      return;
+    }
+  }
+  render();
+};
+
+$('#play').onclick = () => {
+  unlockSafariSpeech();
+  if (playing) {
+    stop();
+    status('⏸ 일시 정지됨');
+    return;
+  }
+  if (idx >= lines.length - 1 && lines[idx] && lines[idx].n === null) idx = 0;
+  run();
+};
+
+$('#next').onclick = () => {
+  if (waiting && nextResolve) {
+    const r = nextResolve;
+    nextResolve = null;
+    r();
+    return;
+  }
+  step(1);
+};
+
+$('#prev').onclick = () => step(-1);
+
+$('#peek').onclick = () => {
+  if (lines[idx] && lines[idx].n !== null) {
+    revealed.has(idx) ? revealed.delete(idx) : revealed.add(idx);
+    render();
+  }
+};
+
+// PDF 텍스트 추출
+async function readPdf(buf) {
+  if (!window.pdfjsLib) throw new Error('pdf');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true }).promise;
+  const out = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    const rows = [];
+    tc.items.forEach(it => {
+      if (!it.str) return;
+      const x = it.transform[4], y = it.transform[5];
+      let r = rows.find(r => Math.abs(r.y - y) < 3);
+      if (!r) { r = { y, parts: [] }; rows.push(r); }
+      r.parts.push({ x, s: it.str });
+    });
+    rows.sort((a, b) => b.y - a.y).forEach(r => out.push(r.parts.sort((a, b) => a.x - b.x).map(o => o.s).join('').trim()));
+  }
+  const lineRe = /^([^:：()（）]{1,22}?)\s*[:：]\s*(.+)$/;
+  const merged = [];
+  out.filter(Boolean).forEach(l => {
+    const prev = merged[merged.length - 1];
+    if (prev && lineRe.test(prev) && !lineRe.test(l) && !/^[(（]/.test(l)) merged[merged.length - 1] = prev + ' ' + l;
+    else merged.push(l);
+  });
+  if (!merged.length) throw new Error('empty');
+  return merged.join('\n');
+}
+
+$('#pick').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const buf = await f.arrayBuffer();
+    let text;
+    if (/\.pdf$/i.test(f.name)) {
+      text = await readPdf(buf);
+    } else if (/\.docx$/i.test(f.name)) {
+      if (!window.mammoth) throw new Error('docx');
+      text = (await mammoth.extractRawText({ arrayBuffer: buf })).value;
+    } else {
+      text = new TextDecoder('utf-8').decode(buf);
+      if (text.includes('\uFFFD')) text = new TextDecoder('euc-kr').decode(buf);
+    }
+    $('#src').value = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    $('#fileName').textContent = `✅ '${f.name}' 파일을 불러왔어요. ‘연습 시작하기’를 눌러주세요.`;
+  } catch (err) {
+    notify('파일을 읽지 못했어요. 스캔된 이미지 PDF가 아닌지 확인해 주세요.');
+  }
+  e.target.value = '';
+};
+
+$('#closeBanner').onclick = () => $('#inappBanner').classList.add('hidden');
+
+// 초기화
+(function init() {
+  // 카카오톡/인스타그램/네이버 등 인앱 브라우저 접속 시 사파리 전환 배너 표시
+  const ua = navigator.userAgent || '';
+  if (/KAKAOTALK|Instagram|NAVER|FBAN|FBAV|Line/i.test(ua)) {
+    $('#inappBanner').classList.remove('hidden');
+  }
+
+  const saved = load('script-practice-src');
+  if (saved) $('#src').value = saved;
+
+  if (!window.speechSynthesis) {
+    notify('현재 브라우저에서는 음성 읽기 기능을 지원하지 않아요. Safari나 Chrome을 이용해 주세요.');
+  }
+})();
+</script>
+</body>
+</html>
